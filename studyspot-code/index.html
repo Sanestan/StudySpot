@@ -20,6 +20,10 @@ p{margin:0 0 14px}
 .soft{color:var(--soft)}
 .sample{border-left:4px solid var(--sun);padding:4px 12px;font-size:15px;margin:16px 0 22px}
 fieldset{border:0;padding:0;margin:0 0 18px}
+.filters{background:var(--card);border:3px solid var(--sun);border-radius:12px;padding:16px 18px 2px;margin:0 0 20px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:6px}
+.filters h2{font-size:24px;margin:0}
+#clear{background:none;border:0;padding:10px 0;font:inherit;font-weight:700;color:var(--teal);text-decoration:underline;cursor:pointer}
 legend{font-weight:700;margin-bottom:8px;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative}
@@ -110,19 +114,23 @@ const level=p=>`<div class="level ${p.level}"><span class="seats" aria-hidden="t
 const card=p=>`<li><a class="place" href="#/place/${p.id}"><div class="top"><h2>${p.name}</h2><span class="walk">${p.type===p.name?"":p.type}</span></div>${level(p)}<div class="facts">${p.noise} · Sockets: ${p.sockets.toLowerCase()}</div></a></li>`;
 
 function results(){
+ document.getElementById("clear").hidden=!on.size&&type==="All";
  const list=PLACES.filter(p=>(type==="All"||p.type===type)&&FILTERS.every(f=>!on.has(f[0])||f[2](p))).sort((a,b)=>RANK[a.level]-RANK[b.level]);
- document.getElementById("count").textContent=list.length?`${list.length} ${list.length===1?"place":"places"}, most likely free first`:"No places match. Turn off a filter to see more.";
+ document.getElementById("count").textContent=list.length?`${list.length===PLACES.length?"All "+list.length:list.length+" of "+PLACES.length} places, most likely free first`:"No places match. Turn off a filter to see more.";
  document.getElementById("list").innerHTML=list.map(card).join("");
 }
 function home(){
  app.innerHTML=`<h1 tabindex="-1">Find a place to study before you set off</h1>
  <p class="soft">Study rooms, lounges and the library at UE Potsdam, with how busy each one is likely to be.</p>
  <p class="sample">Prototype: the rooms are real, but how busy they are is sample data. Don't rely on it to find a seat today.</p>
- <fieldset><legend>Where?</legend><div class="chips">${TYPES.map(t=>`<label class="chip"><input type="radio" name="type" value="${t}" ${t===type?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset>
+ <section class="filters" aria-labelledby="ft"><div class="fhead"><h2 id="ft">Filter the rooms</h2><button id="clear" type="button" hidden>Clear filters</button></div>
  <fieldset><legend>What do you need?</legend><div class="chips">${FILTERS.map(f=>`<label class="chip"><input type="checkbox" value="${f[0]}" ${on.has(f[0])?"checked":""}><span>${f[1]}</span></label>`).join("")}</div></fieldset>
+ <fieldset><legend>Where?</legend><div class="chips">${TYPES.map(t=>`<label class="chip"><input type="radio" name="type" value="${t}" ${t===type?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset></section>
  <p id="count" class="soft" role="status"></p><ul class="places" id="list"></ul>`;
  app.querySelectorAll("[type=radio]").forEach(i=>i.onchange=()=>{type=i.value;track("type_"+type.toLowerCase().replace(" ","_"));results()});
  app.querySelectorAll("[type=checkbox]").forEach(i=>i.onchange=()=>{i.checked?on.add(i.value):on.delete(i.value);track("filter_"+i.value);results()});
+
+ document.getElementById("clear").onclick=()=>{on.clear();type="All";track("clear_filters");home();app.querySelector(".filters input").focus()};
  results();
  return "StudySpot: find a place to study";
 }
