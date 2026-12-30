@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudySpot: find a place to study</title>
+<meta name="description" content="Compare study rooms, lounges and the library by how busy they are, noise and sockets before you set off.">
+<style>
+:root{--ink:#17302f;--soft:#4c6361;--paper:#eef2ee;--card:#fff;--line:#c9d4ce;--teal:#0d5c63;--sun:#f5b83d;--free:#1c7a4b;--mid:#8a5a00;--full:#a8322a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+header,main,footer{max-width:760px;margin:0 auto;padding:0 20px}
+header{padding-top:20px}
+.brand{font-weight:800;font-size:20px;color:var(--ink);text-decoration:none;display:inline-block;padding:8px 0}
+.brand span{background:var(--sun);padding:2px 7px;border-radius:5px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.1;letter-spacing:-.02em;margin:20px 0 10px;text-wrap:balance}
+h1:focus{outline:none}
+h2{font-size:20px;margin:0;line-height:1.25}
+p{margin:0 0 14px}
+.soft{color:var(--soft)}
+.sample{border-left:4px solid var(--sun);padding:4px 12px;font-size:15px;margin:16px 0 22px}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip span{display:block;padding:9px 15px;border:1.5px solid var(--soft);border-radius:8px;background:var(--card);font-size:16px}
+.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip input:checked+span::before{content:"✓ "}
+.chip input:focus-visible+span,a:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+ul.places{list-style:none;padding:0;margin:12px 0 32px;display:grid;gap:12px}
+.place{display:block;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:18px;color:inherit;text-decoration:none}
+.place:hover{border-color:var(--teal)}
+.top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.walk{white-space:nowrap;font-weight:700}
+.level{display:flex;align-items:center;gap:10px;font-weight:700;margin:12px 0 8px}
+.free{color:var(--free)}.mid{color:var(--mid)}.full{color:var(--full)}
+.seats{display:flex;gap:4px}
+.seats i{width:13px;height:16px;border:2px solid currentColor;border-radius:5px 5px 2px 2px}
+.seats i.on{background:currentColor}
+.facts{font-size:16px;color:var(--soft)}
+.back{display:inline-block;margin-top:14px;padding:8px 0;color:var(--teal);font-weight:700}
+dl{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:4px 18px;margin:18px 0 22px}
+dl div{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+dl div:last-child{border:0}
+dt{flex:0 0 110px;color:var(--soft)}dd{margin:0;font-weight:600}
+.btn{display:inline-block;border:2px solid var(--teal);background:var(--teal);color:#fff;font:inherit;font-weight:700;padding:12px 20px;border-radius:9px;text-decoration:none;cursor:pointer}
+.btn.alt{background:transparent;color:var(--teal)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+ol{padding-left:22px}
+section{margin:26px 0}
+section h2{margin-bottom:10px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px;padding-bottom:32px;font-size:15px;color:var(--soft)}
+footer button{background:none;border:0;padding:8px 0;font:inherit;color:var(--teal);text-decoration:underline;cursor:pointer}
+#consent{position:sticky;bottom:0;background:var(--ink);color:#fff;padding:16px 20px}
+#consent div{max-width:720px;margin:auto}
+#consent .row{margin:0}
+#consent .btn{background:#fff;color:var(--ink);border-color:#fff;padding:9px 16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a class="brand" href="#/">Study<span>Spot</span></a></header>
+<main id="app"></main>
+<footer>
+<p>StudySpot is a student design prototype, not an official university service. The rooms are real, but busyness, noise and socket details are sample data.</p>
+<button id="privacy" type="button" hidden>Change recording choice</button>
+</footer>
+<section id="consent" aria-label="Recording choice" hidden style="margin:0"><div>
+<p>May we record how you use this prototype? Microsoft Clarity would store your clicks, scrolling and pages visited for a university project. The site works the same if you say no.</p>
+<div class="row"><button class="btn" type="button" data-consent="yes">Allow recording</button><button class="btn" type="button" data-consent="no">No thanks</button></div>
+</div></section>
+
+<script>
+// Paste your Microsoft Clarity project ID between the quotes. Empty = no tracking and no banner.
+const CLARITY_ID = "";
+
+// Rooms at UE Potsdam. level: free | mid | full. All values except the names are SAMPLE DATA: edit them here.
+const room=(id,name,type,level,ago,noise,sockets)=>({id,name,type,level,ago,noise,sockets});
+const S="Study room",L="Lounge";
+const PLACES = [
+ room("p-room-1","P_Room 1",S,"full",3,"Quiet","At most seats"),
+ room("p-room-2","P_Room 2",S,"free",6,"Quiet","A few by the wall"),
+ room("p-room-3","P_Room 3",S,"mid",4,"Some talking","At most seats"),
+ room("p-room-4","P_Room 4",S,"full",8,"Some talking","A few by the wall"),
+ room("p-room-5","P_Room 5",S,"free",2,"Quiet","At most seats"),
+ room("p-room-6","P_Room 6",S,"mid",11,"Quiet","None"),
+ room("p-room-7","P_Room 7",S,"free",9,"Some talking","At most seats"),
+ room("p-room-8","P_Room 8",S,"full",5,"Quiet","At most seats"),
+ room("p-room-9","P_Room 9",S,"mid",7,"Some talking","A few by the wall"),
+ room("p-room-10","P_Room 10",S,"free",12,"Quiet","None"),
+ room("p-room-11","P_Room 11",S,"full",4,"Quiet","A few by the wall"),
+ room("p-room-12","P_Room 12",S,"mid",3,"Quiet","At most seats"),
+ room("lounge-1","Lounge 1",L,"mid",5,"Lively","A few by the wall"),
+ room("lounge-2","Lounge 2",L,"free",10,"Some talking","At most seats"),
+ room("lounge-3","Lounge 3",L,"full",2,"Lively","None"),
+ room("library","Library","Library","mid",4,"Quiet","At most seats")
+];
+const TYPES=["All",S,L,"Library"], RANK={free:0,mid:1,full:2};
+let type="All";
+const LEVEL={free:["Likely free",1],mid:["Filling up",3],full:["Probably full",5]};
+const FILTERS=[
+ ["free","Likely free",p=>p.level==="free"],
+ ["quiet","Quiet",p=>p.noise==="Quiet"],
+ ["sockets","Has sockets",p=>p.sockets!=="None"]
+];
+const on=new Set(), app=document.getElementById("app");
+const track=n=>{if(window.clarity)window.clarity("event",n)};
+const level=p=>`<div class="level ${p.level}"><span class="seats" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=LEVEL[p.level][1]?"on":""}"></i>`).join("")}</span>${LEVEL[p.level][0]}</div>`;
+const card=p=>`<li><a class="place" href="#/place/${p.id}"><div class="top"><h2>${p.name}</h2><span class="walk">${p.type===p.name?"":p.type}</span></div>${level(p)}<div class="facts">${p.noise} · Sockets: ${p.sockets.toLowerCase()}</div></a></li>`;
+
+function results(){
+ const list=PLACES.filter(p=>(type==="All"||p.type===type)&&FILTERS.every(f=>!on.has(f[0])||f[2](p))).sort((a,b)=>RANK[a.level]-RANK[b.level]);
+ document.getElementById("count").textContent=list.length?`${list.length} ${list.length===1?"place":"places"}, most likely free first`:"No places match. Turn off a filter to see more.";
+ document.getElementById("list").innerHTML=list.map(card).join("");
+}
+function home(){
+ app.innerHTML=`<h1 tabindex="-1">Find a place to study before you set off</h1>
+ <p class="soft">Study rooms, lounges and the library at UE Potsdam, with how busy each one is likely to be.</p>
+ <p class="sample">Prototype: the rooms are real, but how busy they are is sample data. Don't rely on it to find a seat today.</p>
+ <fieldset><legend>Where?</legend><div class="chips">${TYPES.map(t=>`<label class="chip"><input type="radio" name="type" value="${t}" ${t===type?"checked":""}><span>${t}</span></label>`).join("")}</div></fieldset>
+ <fieldset><legend>What do you need?</legend><div class="chips">${FILTERS.map(f=>`<label class="chip"><input type="checkbox" value="${f[0]}" ${on.has(f[0])?"checked":""}><span>${f[1]}</span></label>`).join("")}</div></fieldset>
+ <p id="count" class="soft" role="status"></p><ul class="places" id="list"></ul>`;
+ app.querySelectorAll("[type=radio]").forEach(i=>i.onchange=()=>{type=i.value;track("type_"+type.toLowerCase().replace(" ","_"));results()});
+ app.querySelectorAll("[type=checkbox]").forEach(i=>i.onchange=()=>{i.checked?on.add(i.value):on.delete(i.value);track("filter_"+i.value);results()});
+ results();
+ return "StudySpot: find a place to study";
+}
+function place(p){
+ app.innerHTML=`<a class="back" href="#/">← All places</a><h1 tabindex="-1">${p.name}</h1>${level(p)}
+ <p class="soft">Sample estimate, shown as updated ${p.ago} minutes ago. A seat isn't guaranteed.</p>
+ <dl>${[["Type",p.type],["Noise",p.noise],["Sockets",p.sockets]].map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>
+ <div class="row"><a class="btn" href="#/go/${p.id}">Go here</a></div>`;
+ track("view_place");
+ return p.name+" | StudySpot";
+}
+function go(p){
+ const miss=x=>(x.noise!==p.noise)+(p.sockets!=="None"&&x.sockets==="None");
+ const alt=PLACES.filter(x=>x.id!==p.id).sort((a,b)=>RANK[a.level]-RANK[b.level]||miss(a)-miss(b))[0];
+ app.innerHTML=`<a class="back" href="#/place/${p.id}">← ${p.name}</a><h1 tabindex="-1">On your way to ${p.name}</h1>
+ <p>In the finished product, this screen would show the way to the room.</p>
+ <section><h2>If it's full when you arrive</h2><ul class="places">${card(alt)}</ul></section>
+ <section id="outcome"><h2>Did you find a seat?</h2><div class="row"><button class="btn" type="button" data-r="yes">Yes, I found one</button><button class="btn alt" type="button" data-r="no">No, it was full</button></div><p role="status"></p></section>`;
+ track("choose_place");
+ app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{track(b.dataset.r==="yes"?"found_seat":"no_seat");app.querySelector("#outcome p").textContent=b.dataset.r==="yes"?"Good. Enjoy your study time.":`Sorry about that. Try ${alt.name}, shown above.`});
+ return "On your way to "+p.name+" | StudySpot";
+}
+let first=true;
+function route(){
+ const [,view,id]=location.hash.split("/"), p=PLACES.find(x=>x.id===id);
+ document.title=p&&view==="place"?place(p):p&&view==="go"?go(p):home();
+ if(!first){scrollTo(0,0);app.querySelector("h1").focus({preventScroll:true})}
+ first=false;
+}
+addEventListener("hashchange",route);route();
+
+// Clarity loads only after the visitor agrees.
+const bar=document.getElementById("consent"), priv=document.getElementById("privacy");
+const store={get(){try{return localStorage.getItem("studyspot-consent")}catch(e){return null}},set(v){try{localStorage.setItem("studyspot-consent",v)}catch(e){}}};
+function startClarity(){
+ if(window.clarity)return;
+ window.clarity=function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};
+ window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"granted"});
+ const s=document.createElement("script");s.async=true;s.src="https://www.clarity.ms/tag/"+CLARITY_ID;document.head.appendChild(s);
+}
+if(CLARITY_ID){
+ priv.hidden=false;priv.onclick=()=>{bar.hidden=false;bar.querySelector("button").focus()};
+ const c=store.get();if(c==="yes")startClarity();else if(!c)bar.hidden=false;
+ bar.querySelectorAll("[data-consent]").forEach(b=>b.onclick=()=>{
+  const v=b.dataset.consent;store.set(v);bar.hidden=true;
+  if(v==="yes")startClarity();
+  else if(window.clarity){window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"denied"});location.reload()}
+ });
+}
+</script>
+</body>
+</html>
